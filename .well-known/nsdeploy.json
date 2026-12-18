@@ -1,0 +1,1 @@
+{"protocol":"nsdeploy-link/v1","exports":[{"network":"garapan_agent_mesh","front_man":"garapan_coordinator","manifest":"../agent-manifest.json"}]}

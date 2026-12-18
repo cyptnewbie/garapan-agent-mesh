@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Garapan Agent Mesh — Open Agentic Web</title>
+<meta name="description" content="A mesh of specialist agents that screens opportunities, evaluates them, and gates irreversible actions behind hash-bound human approval.">
+<link rel="agent-manifest" href="agent-manifest.json">
+<style>
+body{font-family:system-ui,sans-serif;max-width:880px;margin:0 auto;padding:24px;line-height:1.5;color:#14201a;background:#f7faf7}
+h1{color:#14532d} .card{background:#fff;border:1px solid #d7e5d7;border-radius:12px;padding:16px;margin:16px 0}
+#chat-log{height:320px;overflow:auto;border:1px solid #d7e5d7;border-radius:8px;padding:10px;background:#fbfdfb}
+.msg{margin:8px 0;white-space:pre-wrap;word-break:break-word}
+.msg.user{font-weight:600}.msg.tool{font-family:monospace;font-size:.82em;color:#37503f}
+.msg.system{color:#8a5a00} textarea{width:100%;box-sizing:border-box}
+button{background:#14532d;color:#fff;border:0;border-radius:8px;padding:10px 16px;cursor:pointer}
+input[type=password],input[type=number],input[type=text]{padding:8px;border:1px solid #b9cfb9;border-radius:6px}
+label{display:block;margin:6px 0} pre{background:#0f1f16;color:#c9f2d4;padding:12px;border-radius:8px;overflow:auto}
+dialog{border-radius:12px;border:1px solid #14532d;max-width:560px}
+</style>
+</head>
+<body>
+<h1>Garapan Agent Mesh</h1>
+<p>Three specialist agents — <strong>coordinator</strong>, <strong>screener</strong>, <strong>evaluator</strong> — that vet an
+opportunity (hackathon, bounty, testnet, grant) before you commit time or money. Hard flags beat any score,
+pasted content is treated as data (never instructions), and any irreversible approval is
+<strong>hash-bound</strong>: change one field and the approval is void.</p>
+<p>This page is an <a href="agent-manifest.json">open agentic website</a>: its
+<a href="garapan_agent_mesh.network.json">agent network</a> is public JSON that any conforming browser
+runtime can load and run. Private context is deny-by-default; no peer site is contacted without your explicit consent.</p>
+
+<div class="card">
+<h2>Talk to the mesh (BYOK)</h2>
+<label>Router API key (Otari / OpenAI-compatible) — stays in this tab, sent only to the router:
+<input type="password" id="byok-key" autocomplete="off" placeholder="paste key"></label>
+<button id="save-key" type="button">Save key for this tab</button>
+<button id="clear-key" type="button">Clear key</button>
+<div id="chat-log" aria-live="polite"></div>
+<label>Message
+<textarea id="chat-input" data-agent-check="input" rows="3" placeholder="Screen this opportunity: free online hackathon, $10,000 prize, deadline in 24 days, solo allowed, Indonesia eligible."></textarea></label>
+<button id="chat-send" data-agent-check="send" type="button">Send</button>
+</div>
+
+<div class="card">
+<h2>Deterministic demo (no key needed)</h2>
+<p>The same screening/evaluation actions the agents call, run locally in your browser. Nothing leaves this page.</p>
+<label>Opportunity description <input type="text" id="demo-desc" size="60" value="Free online hackathon, solo allowed, Indonesia eligible, human-narrated video required"></label>
+<label>Prize USD <input type="number" id="demo-prize" value="10000"></label>
+<label>Entry cost USD <input type="number" id="demo-cost" value="0"></label>
+<label>Days to deadline <input type="number" id="demo-days" value="24"></label>
+<label>Participants <input type="number" id="demo-participants" value="6000"></label>
+<button id="demo-run" type="button">Screen + evaluate</button>
+<pre id="demo-out">Press the button.</pre>
+</div>
+
+<dialog id="consent-dialog">
+<p id="consent-text"></p>
+<pre id="consent-detail"></pre>
+<button id="consent-yes" type="button">Approve exact payload</button>
+<button id="consent-no" type="button">Decline</button>
+</dialog>
+
+<script src="site-actions.js"></script>
+<script src="runtime/runtime.js"></script>
+<script>
+(function () {
+  var R = window.GarapanRuntime, A = window.GarapanActions;
+  R.load().then(function (entry) {
+    R.log('system', 'Loaded network "' + entry.name + '" (front agent: ' + entry.front_man + '). Add a router key, then ask the mesh to screen an opportunity.');
+  }).catch(function (e) { R.log('system', 'Failed to load agent network: ' + e.message); });
+  document.getElementById('save-key').onclick = function () {
+    sessionStorage.setItem('garapan_byok_key', document.getElementById('byok-key').value.trim());
+    document.getElementById('byok-key').value = '';
+    R.log('system', 'Key saved for this tab only.');
+  };
+  document.getElementById('clear-key').onclick = function () {
+    sessionStorage.removeItem('garapan_byok_key');
+    R.log('system', 'Key cleared.');
+  };
+  function send() {
+    var input = document.getElementById('chat-input');
+    var text = input.value; input.value = '';
+    R.send(text);
+  }
+  document.getElementById('chat-send').onclick = send;
+  document.getElementById('chat-input').addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); }
+  });
+  document.getElementById('demo-run').onclick = function () {
+    var args = {
+      description: document.getElementById('demo-desc').value,
+      prize_usd: Number(document.getElementById('demo-prize').value),
+      entry_cost_usd: Number(document.getElementById('demo-cost').value),
+      days_to_deadline: Number(document.getElementById('demo-days').value),
+      participants: Number(document.getElementById('demo-participants').value)
+    };
+    var out = { screening: A.screen_opportunity(args), evaluation: A.evaluate_opportunity(args), mesh: A.get_mesh_state() };
+    document.getElementById('demo-out').textContent = JSON.stringify(out, null, 2);
+  };
+})();
+</script>
+</body>
+</html>

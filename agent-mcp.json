@@ -1,0 +1,1 @@
+{"protocol":"nsdeploy-agent-mcp/v1","network":"garapan_agent_mesh","front_man":"garapan_coordinator","available":false,"reason":"Static bundle; callable in caller browser per MVP Profile 0.3."}
